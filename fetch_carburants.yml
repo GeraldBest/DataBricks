@@ -1,0 +1,30 @@
+name: Ingestion Carburants Data Economie
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # Exécution quotidienne à 06h00 UTC (07h00 heure de Paris)
+  workflow_dispatch:    # Permet de le déclencher manuellement en 1 clic pour tester
+
+permissions:
+  contents: write       # Autorise GitHub Actions à enregistrer le fichier dans le dépôt
+
+jobs:
+  download-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du dépôt
+        uses: actions/checkout@v4
+
+      - name: Téléchargement du fichier Parquet officiel
+        run: |
+          mkdir -p data
+          curl -fL "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/exports/parquet/?lang=fr&timezone=Europe%2FParis" -o data/carburants_latest.parquet
+
+      - name: Sauvegarde dans le dépôt Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add data/carburants_latest.parquet
+          git commit -m "chore: mise à jour quotidienne des prix carburants" || echo "Aucun changement"
+          git push
+
