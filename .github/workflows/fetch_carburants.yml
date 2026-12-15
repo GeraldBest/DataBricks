@@ -2,7 +2,7 @@ name: Ingestion Carburants Data Economie
 
 on:
   schedule:
-    - cron: '0 6 * * *' # Exécution quotidienne à 06h00 UTC (07h00 heure de Paris)
+    - cron: '5 6,12,18 * * *' # Exécution quotidienne à 06h00 UTC (07h00 heure de Paris)
   workflow_dispatch:    # Permet de le déclencher manuellement en 1 clic pour tester
 
 permissions:
@@ -25,5 +25,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add data/carburants_latest.parquet
-          git commit -m "chore: mise à jour quotidienne des prix carburants" || echo "Aucun changement"
+          git commit -m "chore: mise à jour des prix carburants (3x/jour)" || echo "Aucun changement"
           git push
