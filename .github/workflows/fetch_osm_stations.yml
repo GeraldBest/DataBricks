@@ -1,4 +1,3 @@
-
 name: Referentiel Enseignes OSM (Overpass API)
 
 on:
@@ -16,51 +15,52 @@ jobs:
       - name: Récupération du dépôt
         uses: actions/checkout@v5
 
-      - name: Extraction des stations-service France via Overpass API
+      - name: Extraction des stations-service France (Overpass Miroirs)
         run: |
           python3 << 'EOF'
-          import os, socket, time, urllib.request, urllib.parse, json
-
-          # Forcer IPv4
-          old_getaddrinfo = socket.getaddrinfo
-          def new_getaddrinfo(*args, **kwargs):
-              responses = old_getaddrinfo(*args, **kwargs)
-              return [response for response in responses if response[0] == socket.AF_INET]
-          socket.getaddrinfo = new_getaddrinfo
+          import os, time, urllib.request, urllib.parse, json
 
           os.makedirs("data", exist_ok=True)
 
-          # Requête ultra-rapide par Bounding Box France Métropolitaine (Sud, Ouest, Nord, Est)
+          # Requête Bounding Box France Métropolitaine (Sud, Ouest, Nord, Est)
           query = '[out:json][timeout:90];(node["amenity"="fuel"](41.3,-5.2,51.2,9.7);way["amenity"="fuel"](41.3,-5.2,51.2,9.7););out center;'
           data = urllib.parse.urlencode({"data": query}).encode("utf-8")
 
-          # Liste de miroirs Overpass officiels en cas de surcharge (502/429)
+          # Miroirs Overpass publics actifs et accessibles depuis GitHub Actions
           mirrors = [
-              "https://overpass-api.de" + "/api/interpreter",
-              "https://kumi.systems" + "/api/interpreter",
-              "https://mail.ru" + "/osm/tools/overpass/api/interpreter"
+              "https://private.coffee",
+              "https://mail.ru",
+              "https://osm.ch"
           ]
 
           success = False
           for url in mirrors:
               try:
                   print(f"Tentative sur {url}...")
-                  req = urllib.request.Request(url, data=data, headers={"User-Agent": "ProjetPortfolioDataEngineering/1.0"})
+                  req = urllib.request.Request(
+                      url,
+                      data=data,
+                      headers={
+                          "User-Agent": "Mozilla/5.0 (compatible; DataEngineeringPortfolio/1.0)",
+                          "Accept": "application/json"
+                      }
+                  )
                   with urllib.request.urlopen(req, timeout=120) as resp:
                       content = resp.read().decode("utf-8")
                       parsed = json.loads(content)
                       nb_stations = len(parsed.get("elements", []))
-                      print(f"✅ Succès sur {url} ! Stations extraites : {nb_stations}")
-                      with open("data/osm_stations_france.json", "w", encoding="utf-8") as f:
-                          f.write(content)
-                      success = True
-                      break
+                      if nb_stations > 1000:
+                          print(f"✅ Succès sur {url} ! Stations extraites : {nb_stations}")
+                          with open("data/osm_stations_france.json", "w", encoding="utf-8") as f:
+                              f.write(content)
+                          success = True
+                          break
               except Exception as e:
                   print(f"⚠️ Échec sur {url} : {e}")
                   time.sleep(3)
 
           if not success:
-              raise RuntimeError("❌ Tous les serveurs Overpass ont échoué.")
+              raise RuntimeError("❌ Tous les miroirs Overpass ont échoué.")
           EOF
 
       - name: Sauvegarde dans le dépôt Git
@@ -70,5 +70,6 @@ jobs:
           git add data/osm_stations_france.json
           git commit -m "chore: mise à jour hebdomadaire du référentiel OSM" || echo "Aucun changement"
           git push
+
 
 
