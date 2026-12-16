@@ -1,10 +1,14 @@
 # ⛽ Pipeline Data End-to-End : Prix des Carburants en France (Databricks & Unity Catalog)
 
 Ce projet met en œuvre une architecture Data moderne de bout en bout sur **Databricks (Free Edition / Serverless)** 
-autour des données ouvertes en flux instantané du Ministère de l'Économie ([data.economie.gouv.fr](https://economie.gouv.fr)).
+autour des données ouvertes en flux instantané du Ministère de l'Économie ([data.economie.gouv.fr](https://economie.gouv.fr))
+et communautaires (OpenStreetMap).
 
 L'objectif est de couvrir l'ensemble du cycle de vie de la donnée : 
-ingestion automatisée, gouvernance avec Unity Catalog, architecture Médaillon (Bronze / Silver / Gold), optimisation Delta Lake, orchestration CI/CD et restitution BI/IA.
+ingestion automatisée, gouvernance avec Unity Catalog, architecture Médaillon (Bronze / Silver / Gold), optimisation Delta Lake (ZORDER BY), 
+décodage bianire WKB, normalisation (stack), déduplication et jointure géospatiale Haversine à 150m (80.6% de matching), 
+orchestration CI/CD (automatisation via GitHub Actions / exécution directe depuis la branche main via Lakeflow Jobs)
+et restitution BI/IA.
 
 ---
 
