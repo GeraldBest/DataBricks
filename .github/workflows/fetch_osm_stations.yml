@@ -3,7 +3,7 @@ name: Referentiel Enseignes OSM (Overpass API)
 on:
   schedule:
     - cron: '0 3 * * 0' # 1 fois par semaine : le dimanche à 03h00 UTC
-  workflow_dispatch:    # Permet de le lancer manuellement tout de suite
+  workflow_dispatch:    # Déclenchement manuel
 
 permissions:
   contents: write
@@ -13,13 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Récupération du dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Extraction des stations-service France via Overpass API
         run: |
           mkdir -p data
           curl -fG "https://overpass-api.de" \
-            --data-urlencode 'data=[out:json][timeout:90];area["ISO3166-1"="FR"][admin_level=2]->.france;(node["amenity"="fuel"](area.france);way["amenity"="fuel"](area.france););out center;' \
+            --data-urlencode 'data=[out:json][timeout:120];area["ISO3166-1"="FR"][admin_level=2]->.france;(node["amenity"="fuel"](area.france);way["amenity"="fuel"](area.france););out center;' \
             -o data/osm_stations_france.json
 
       - name: Sauvegarde dans le dépôt Git
@@ -29,3 +29,4 @@ jobs:
           git add data/osm_stations_france.json
           git commit -m "chore: mise à jour hebdomadaire du référentiel OSM" || echo "Aucun changement"
           git push
+
