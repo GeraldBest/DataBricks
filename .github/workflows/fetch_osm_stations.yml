@@ -18,7 +18,9 @@ jobs:
       - name: Extraction des stations-service France via Overpass API
         run: |
           mkdir -p data
-          curl -fG "https://overpass-api.de" \
+          curl -fL -X POST "https://overpass-api.de" \
+            -H "User-Agent: ProjetPortfolioDataEngineering/1.0" \
+            -H "Accept: application/json" \
             --data-urlencode 'data=[out:json][timeout:120];area["ISO3166-1"="FR"][admin_level=2]->.france;(node["amenity"="fuel"](area.france);way["amenity"="fuel"](area.france););out center;' \
             -o data/osm_stations_france.json
 
@@ -29,4 +31,3 @@ jobs:
           git add data/osm_stations_france.json
           git commit -m "chore: mise à jour hebdomadaire du référentiel OSM" || echo "Aucun changement"
           git push
-
