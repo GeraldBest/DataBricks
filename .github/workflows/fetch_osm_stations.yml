@@ -15,10 +15,17 @@ jobs:
       - name: Récupération du dépôt
         uses: actions/checkout@v5
 
-      - name: Extraction des stations-service France via Overpass API
+      - name: Extraction des stations-service France via Overpass API (IPv4)
         run: |
           python3 << 'EOF'
-          import os, urllib.request, urllib.parse, json
+          import os, socket, urllib.request, urllib.parse, json
+
+          # Forcer IPv4 (les runners GitHub Actions n'ont pas de routage IPv6 vers Overpass)
+          old_getaddrinfo = socket.getaddrinfo
+          def new_getaddrinfo(*args, **kwargs):
+              responses = old_getaddrinfo(*args, **kwargs)
+              return [response for response in responses if response[0] == socket.AF_INET]
+          socket.getaddrinfo = new_getaddrinfo
 
           os.makedirs("data", exist_ok=True)
           endpoint = "https://overpass-api.de" + "/api/interpreter"
@@ -43,5 +50,6 @@ jobs:
           git add data/osm_stations_france.json
           git commit -m "chore: mise à jour hebdomadaire du référentiel OSM" || echo "Aucun changement"
           git push
+
 
 
