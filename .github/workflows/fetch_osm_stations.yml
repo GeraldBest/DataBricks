@@ -1,3 +1,4 @@
+
 name: Referentiel Enseignes OSM (Overpass API)
 
 on:
@@ -15,12 +16,12 @@ jobs:
       - name: Récupération du dépôt
         uses: actions/checkout@v5
 
-      - name: Extraction des stations-service France via Overpass API (IPv4)
+      - name: Extraction des stations-service France via Overpass API
         run: |
           python3 << 'EOF'
-          import os, socket, urllib.request, urllib.parse, json
+          import os, socket, time, urllib.request, urllib.parse, json
 
-          # Forcer IPv4 (les runners GitHub Actions n'ont pas de routage IPv6 vers Overpass)
+          # Forcer IPv4
           old_getaddrinfo = socket.getaddrinfo
           def new_getaddrinfo(*args, **kwargs):
               responses = old_getaddrinfo(*args, **kwargs)
@@ -28,19 +29,38 @@ jobs:
           socket.getaddrinfo = new_getaddrinfo
 
           os.makedirs("data", exist_ok=True)
-          endpoint = "https://overpass-api.de" + "/api/interpreter"
-          query = '[out:json][timeout:120];area["ISO3166-1"="FR"][admin_level=2]->.france;(node["amenity"="fuel"](area.france);way["amenity"="fuel"](area.france););out center;'
 
+          # Requête ultra-rapide par Bounding Box France Métropolitaine (Sud, Ouest, Nord, Est)
+          query = '[out:json][timeout:90];(node["amenity"="fuel"](41.3,-5.2,51.2,9.7);way["amenity"="fuel"](41.3,-5.2,51.2,9.7););out center;'
           data = urllib.parse.urlencode({"data": query}).encode("utf-8")
-          req = urllib.request.Request(endpoint, data=data, headers={"User-Agent": "ProjetPortfolioDataEngineering/1.0"})
 
-          with urllib.request.urlopen(req, timeout=150) as resp:
-              content = resp.read().decode("utf-8")
-              parsed = json.loads(content)
-              nb_stations = len(parsed.get("elements", []))
-              print(f"Stations OSM extraites : {nb_stations}")
-              with open("data/osm_stations_france.json", "w", encoding="utf-8") as f:
-                  f.write(content)
+          # Liste de miroirs Overpass officiels en cas de surcharge (502/429)
+          mirrors = [
+              "https://overpass-api.de" + "/api/interpreter",
+              "https://kumi.systems" + "/api/interpreter",
+              "https://mail.ru" + "/osm/tools/overpass/api/interpreter"
+          ]
+
+          success = False
+          for url in mirrors:
+              try:
+                  print(f"Tentative sur {url}...")
+                  req = urllib.request.Request(url, data=data, headers={"User-Agent": "ProjetPortfolioDataEngineering/1.0"})
+                  with urllib.request.urlopen(req, timeout=120) as resp:
+                      content = resp.read().decode("utf-8")
+                      parsed = json.loads(content)
+                      nb_stations = len(parsed.get("elements", []))
+                      print(f"✅ Succès sur {url} ! Stations extraites : {nb_stations}")
+                      with open("data/osm_stations_france.json", "w", encoding="utf-8") as f:
+                          f.write(content)
+                      success = True
+                      break
+              except Exception as e:
+                  print(f"⚠️ Échec sur {url} : {e}")
+                  time.sleep(3)
+
+          if not success:
+              raise RuntimeError("❌ Tous les serveurs Overpass ont échoué.")
           EOF
 
       - name: Sauvegarde dans le dépôt Git
@@ -50,6 +70,5 @@ jobs:
           git add data/osm_stations_france.json
           git commit -m "chore: mise à jour hebdomadaire du référentiel OSM" || echo "Aucun changement"
           git push
-
 
 
