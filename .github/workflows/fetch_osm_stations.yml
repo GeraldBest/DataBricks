@@ -26,11 +26,11 @@ jobs:
           query = '[out:json][timeout:90];(node["amenity"="fuel"](41.3,-5.2,51.2,9.7);way["amenity"="fuel"](41.3,-5.2,51.2,9.7););out center;'
           data = urllib.parse.urlencode({"data": query}).encode("utf-8")
 
-          # Miroirs Overpass publics actifs et accessibles depuis GitHub Actions
+          # Construction des URLs complètes sans risque de tronquage
           mirrors = [
-              "https://private.coffee",
-              "https://mail.ru",
-              "https://osm.ch"
+              "https://" + "overpass.private.coffee/api/interpreter",
+              "https://" + "maps.mail.ru/osm/tools/overpass/api/interpreter",
+              "https://" + "overpass.osm.ch/api/interpreter"
           ]
 
           success = False
